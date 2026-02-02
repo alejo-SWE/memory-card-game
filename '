@@ -1,0 +1,85 @@
+import { useState, useEffect } from 'react';
+import fetchPokemon from '../../services/pokemonAPI.js';
+import Card from '../Card/Card.jsx';
+
+const pokedex = [];
+
+export default function Game() {
+  const [score, setScore] = useState(0);
+  const [round, setRound] = useState(1);
+  const [pokemonIds, setPokemonIds] = useState(
+    getRandomPokemonIds(getTotalCards(round))
+  );
+  const [pokemons, setPokemons] = useState([]);
+
+  useEffect(() => {
+    if (round === 1) return;
+
+    return () => {};
+  }, [round]);
+
+  useEffect(() => {
+    async function loadPokemons() {
+      const promises = pokemonIds.map((id) => getPokemon(id));
+      const rawPokemons = await Promise.all(promises);
+
+      setPokemons(rawPokemons);
+    }
+
+    loadPokemons();
+
+    return () => {
+      setPokemons([]);
+    };
+  }, [pokemonIds]);
+
+  const cards = pokemons.map((p) => <Card pokemon={p} key={p.name} />);
+
+  function handleClick(e) {
+    const pokemonId = e.target.closest('.pokemon-card');
+  }
+  function newRound() {
+    setRound(round + 1);
+    const pokemonToAdd = getTotalCards(round) - getTotalCards(1);
+
+    const newRoundPokemon = getRandomPokemonIds(pokemonToAdd);
+    setPokemonIds((prev) => [...prev, ...newRoundPokemon]);
+  }
+
+  return (
+    <>
+      <button onClick={newRound}>Next Round</button>
+      <h1>{score}</h1>
+      {cards}
+    </>
+  );
+}
+
+function getRandomPokemonIds(count) {
+  const pokemonIds = [];
+
+  for (let i = 0; i < count; i += 1) {
+    let id = Math.floor(Math.random() * 1025) + 1;
+    while (pokemonIds.includes(id)) {
+      id = Math.floor(Math.random() * 1025) + 1;
+    }
+    pokemonIds.push(id);
+  }
+
+  return pokemonIds;
+}
+async function getPokemon(id) {
+  const savedPokemon = pokedex.find((p) => p.id === id);
+
+  if (savedPokemon) {
+    return savedPokemon;
+  }
+
+  const pokemon = await fetchPokemon(id);
+  pokedex.push(pokemon);
+  return pokemon;
+}
+
+function getTotalCards(round) {
+  return 4 + round * 2;
+}
